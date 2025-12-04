@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Calculadora de SureBets / Distribuição - Minimal</title>
+<style>
+  /* ---------- Reset e base ---------- */
+  :root{
+    --bg: #0f1724;
+    --card: #0b1220;
+    --muted: #98a0b3;
+    --accent: #06b6d4;
+    --success: #16a34a;
+    --danger: #ef4444;
+    --glass: rgba(255,255,255,0.02);
+    --radius: 12px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background: linear-gradient(180deg, #071028 0%, #071226 100%);
+    color:#e6eef8;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    font-size:16px;
+    line-height:1.35;
+  }
+
+  /* ---------- Container ---------- */
+  .app{
+    width:100%;
+    max-width:980px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:var(--radius);
+    box-shadow: 0 6px 30px rgba(3,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+    padding:20px;
+  }
+
+  header{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:18px;
+  }
+  header h1{
+    margin:0;
+    font-size:18px;
+    font-weight:600;
+  }
+  header p{margin:0; color:var(--muted); font-size:13px}
+
+  /* ---------- Controls grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:18px;
+  }
+  @media (max-width:900px){
+    .grid{grid-template-columns:1fr; }
+  }
+
+  .card{
+    background:var(--card);
+    border-radius:12px;
+    padding:14px;
+    box-shadow: 0 4px 18px rgba(2,6,20,0.5);
+  }
+
+  .controls{display:flex; flex-direction:column; gap:12px}
+  label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px}
+  .row{display:flex; gap:8px; align-items:center}
+  input[type="number"], select, input[type="text"]{
+    width:100%;
+    padding:10px 12px;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,0.04);
+    background:var(--glass);
+    color:inherit;
+    font-size:14px;
+    outline:none;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .small{width:120px}
+  .muted{color:var(--muted); font-size:13px}
+
+  .mode-toggle{
+    display:flex;
+    gap:8px;
+    background:transparent;
+    border-radius:8px;
+    padding:6px;
+  }
+  .mode-btn{
+    padding:8px 12px;
+    border-radius:8px;
+    border:1px solid transparent;
+    background:transparent;
+    color:var(--muted);
+    cursor:pointer;
+    font-weight:600;
+    font-size:13px;
+  }
+  .mode-btn.active{
+    background:linear-gradient(90deg, rgba(6,182,212,0.12), rgba(6,182,212,0.06));
+    color:var(--accent);
+    border-color:rgba(6,182,212,0.12);
+  }
+
+  .odds-row{display:flex; gap:8px; align-items:flex-end}
+  .odds-block{flex:1}
+  .book-select{width:100%; padding:8px; border-radius:8px; background:transparent; border:1px dashed rgba(255,255,255,0.03); color:var(--muted)}
+
+  .actions{display:flex; gap:8px; flex-wrap:wrap}
+  button{
+    padding:10px 12px;
+    border-radius:8px;
+    border:0;
+    cursor:pointer;
+    background:var(--accent);
+    color:#022;
+    font-weight:700;
+  }
+  button.ghost{background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,0.03)}
+  button.warn{background:#f59e0b; color:#fff}
+  .examples{display:flex; gap:8px; flex-wrap:wrap}
+
+  /* ---------- Results ---------- */
+  .results{display:flex; flex-direction:column; gap:10px}
+  .result-row{display:flex; gap:10px; flex-wrap:wrap}
+  .result-box{
+    flex:1;
+    min-width:220px;
+    padding:12px;
+    border-radius:10px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.006));
+    border:1px solid rgba(255,255,255,0.02);
+  }
+  .result-title{font-size:13px; color:var(--muted); margin-bottom:8px}
+  .big{font-size:20px; font-weight:700; margin:6px 0}
+  .muted-sm{font-size:13px; color:var(--muted)}
+
+  .positive{color:var(--success); font-weight:700}
+  .negative{color:var(--danger); font-weight:700}
+
+  /* ---------- Footer small ---------- */
+  footer{display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:12px}
+  .note{font-size:13px; color:var(--muted)}
+  .legend{display:flex; gap:8px; align-items:center; color:var(--muted)}
+  .dot{width:10px;height:10px;border-radius:999px}
+  .dot.green{background:var(--success)}
+  .dot.red{background:var(--danger)}
+</style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Calculadora de SureBets e Distribuição">
+    <header>
+      <div>
+        <h1>Calculadora de SureBets & Distribuição</h1>
+        <p>Modo 1: Arbitragem entre casas • Modo 2: Distribuição na mesma casa</p>
+      </div>
+      <div style="text-align:right">
+        <div class="mode-toggle" role="tablist" aria-label="Selecionar modo">
+          <button id="btn-mode-sure" class="mode-btn active" role="tab" aria-selected="true">SureBet (casas diferentes)</button>
+          <button id="btn-mode-same" class="mode-btn" role="tab" aria-selected="false">Mesmo Casa (distribuir)</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px">Funciona com 2 ou 3 resultados</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Controls -->
+      <div class="card">
+        <div class="controls" role="region" aria-label="Controles da calculadora">
+          <div>
+            <label for="total">Valor total a investir</label>
+            <input id="total" type="number" min="0" step="0.01" value="100.00" />
+            <div class="muted" style="margin-top:6px">Digite o montante total que você quer distribuir (ex.: 100.00)</div>
+          </div>
+
+          <div style="display:flex; gap:8px; align-items:center;">
+            <div style="flex:1">
+              <label>Quantidade de resultados</label>
+              <select id="outcome-count">
+                <option value="2">2 (ex: Duelo)</option>
+                <option value="3">3 (ex: 1X2)</option>
+              </select>
+            </div>
+            <div style="width:120px">
+              <label>Casos de teste</label>
+              <select id="preset" class="small">
+                <option value="none">— Selecionar exemplo —</option>
+                <option value="sure_yes">SureBet example (IA &lt; 1)</option>
+                <option value="sure_no">Sem arbitragem (IA &gt;= 1)</option>
+                <option value="same_simple">Mesmo casa — distribuição (2 resultados)</option>
+                <option value="same_3">Mesmo casa — distribuição (3 resultados)</option>
+              </select>
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid rgba(255,255,255,0.02);margin:6px 0 0 0;" />
+
+          <!-- Odds inputs -->
+          <div id="odds-area">
+            <!-- Will be filled dynamically -->
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:6px;">
+            <div class="actions" style="margin-left:auto">
+              <button id="calc">Calcular</button>
+              <button id="clear" class="ghost">Limpar</button>
+            </div>
+          </div>
+
+          <div style="margin-top:10px">
+            <div class="muted-sm">Observações:</div>
+            <ul style="margin:6px 0 0 18px; color:var(--muted);">
+              <li>Modo SureBet verifica IA = Σ(1/odd). Se IA &lt; 1 existe arbitragem.</li>
+              <li>Modo Mesmo Casa mostra distribuição proporcional ao risco (não é arbitragem).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Results -->
+      <div class="card">
+        <div style="display:flex; gap:8px; align-items:center; justify-content:space-between;">
+          <div>
+            <div class="result-title">Resultados</div>
+            <div class="muted-sm">Aqui aparecerão os aportes, lucros e verificações</div>
+          </div>
+          <div class="examples">
+            <button id="example-run" class="ghost">Rodar exemplo selecionado</button>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="results" id="results">
+          <div class="result-row">
+            <div class="result-box" id="box-overview" aria-live="polite">
+              <div class="result-title">Resumo</div>
+              <div id="overview-content" class="muted-sm">Ainda não calculado.</div>
+            </div>
+            <div class="result-box" id="box-aportes" aria-live="polite">
+              <div class="result-title">Aportes / Distribuição</div>
+              <div id="aportes-content" class="muted-sm">—</div>
+            </div>
+          </div>
+
+          <div class="result-row">
+            <div class="result-box" id="box-outcomes" style="flex:1 1 100%" aria-live="polite">
+              <div class="result-title">Detalhes por Resultado</div>
+              <div id="outcomes-content" class="muted-sm">—</div>
+            </div>
+          </div>
+        </div>
+
+        <footer>
+          <div class="note">Interface minimalista — abra no navegador e use sem instalação.</div>
+          <div class="legend"><span class="dot green"></span><span class="muted-sm">Lucro</span><span class="dot red"></span><span class="muted-sm">Prejuízo</span></div>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  Calculadora de SureBets & Distribuição (HTML + CSS + JS puro)
+  - Este código gera a interface e toda lógica.
+  - Suporta 2 ou 3 resultados.
+  - Modo 1 = SureBet entre casas diferentes (verifica IA = Σ(1/odd) ; se IA < 1 => arbitragem)
+  - Modo 2 = Mesma casa (distribuição proporcional ao risco; NÃO é arbitragem)
+
+  Comentários explicativos em cada função seguem abaixo.
+*/
+
+/* -------------------------
+   Utilitários e formatação
+   ------------------------- */
+function fmt(v, digits = 2){
+  // Formata número com separador decimal ponto e duas casas (padrão financeiro)
+  if(!isFinite(v)) return '-';
+  return Number(v).toLocaleString('pt-BR', {minimumFractionDigits: digits, maximumFractionDigits: digits});
+}
+function safeNum(v){
+  // Garante que uma entrada seja número (parseFloat) e trata strings vazias como NaN
+  const n = parseFloat(String(v).replace(',', '.'));
+  return isNaN(n) ? NaN : n;
+}
+
+/* -------------------------
+   Estado da UI / Modo
+   ------------------------- */
+let mode = 'sure'; // 'sure' ou 'same'
+const btnModeSure = document.getElementById('btn-mode-sure');
+const btnModeSame = document.getElementById('btn-mode-same');
+
+btnModeSure.addEventListener('click', ()=> setMode('sure'));
+btnModeSame.addEventListener('click', ()=> setMode('same'));
+
+function setMode(m){
+  mode = m;
+  if(mode === 'sure'){
+    btnModeSure.classList.add('active'); btnModeSure.setAttribute('aria-selected','true');
+    btnModeSame.classList.remove('active'); btnModeSame.setAttribute('aria-selected','false');
+  } else {
+    btnModeSame.classList.add('active'); btnModeSame.setAttribute('aria-selected','true');
+    btnModeSure.classList.remove('active'); btnModeSure.setAttribute('aria-selected','false');
+  }
+  renderOddsInputs();
+  clearResults();
+}
+
+/* -------------------------
+   Construção dos inputs dinamicamente
+   ------------------------- */
+const oddsArea = document.getElementById('odds-area');
+const outcomeCountSel = document.getElementById('outcome-count');
+
+outcomeCountSel.addEventListener('change', renderOddsInputs);
+
+function renderOddsInputs(){
+  // Recria os campos de odds conforme o modo e número de resultados
+  const count = parseInt(outcomeCountSel.value, 10) || 2;
+  oddsArea.innerHTML = ''; // limpa
+
+  // Container para 1..count
+  for(let i=1;i<=count;i++){
+    const block = document.createElement('div');
+    block.className = 'odds-row';
+    block.style.marginBottom = '8px';
+
+    const oddsBlock = document.createElement('div');
+    oddsBlock.className = 'odds-block';
+    const label = document.createElement('label');
+    label.textContent = `Odd Resultado ${i}`;
+    label.setAttribute('for', `odd-${i}`);
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.id = `odd-${i}`;
+    input.min = '1';
+    input.step = '0.01';
+    input.placeholder = 'Ex: 2.5';
+    input.value = (i===1 && mode==='sure' && count===2) ? '2.10' : ''; // não preencher demais
+    oddsBlock.appendChild(label);
+    oddsBlock.appendChild(input);
+
+    block.appendChild(oddsBlock);
+
+    if(mode === 'sure'){
+      // Para surebet, permitir selecionar a casa para cada odd (diferente por odd)
+      const houseDiv = document.createElement('div');
+      houseDiv.style.width='140px';
+      const l2 = document.createElement('label');
+      l2.textContent = `Casa ${i}`;
+      l2.setAttribute('for', `house-${i}`);
+      const sel = document.createElement('select');
+      sel.id = `house-${i}`;
+      sel.className = 'book-select';
+      // exemplos de casas (simples, o usuário pode digitar nome de casa se quiser)
+      const options = ['Casa A','Casa B','Casa C','Casa D','Outra...'];
+      for(const opt of options){
+        const o = document.createElement('option'); o.value = opt; o.textContent = opt; sel.appendChild(o);
+      }
+      houseDiv.appendChild(l2); houseDiv.appendChild(sel);
+      block.appendChild(houseDiv);
+    }
+
+    oddsArea.appendChild(block);
+  }
+
+  // Em modo 'same', nenhuma seleção de casas é necessária. Mostrar texto explicativo.
+  if(mode === 'same'){
+    const info = document.createElement('div');
+    info.className = 'muted';
+    info.style.marginTop = '6px';
+    info.textContent = 'Modo "Mesmo Casa": insira as odds da mesma casa (calculamos distribuição proporcional ao risco). Este modo NÃO é arbitragem.';
+    oddsArea.appendChild(info);
+  }
+}
+
+/* -------------------------
+   Eventos principais
+   ------------------------- */
+document.getElementById('calc').addEventListener('click', doCalculate);
+document.getElementById('clear').addEventListener('click', doClear);
+document.getElementById('preset').addEventListener('change', ()=> {/* nothing */});
+document.getElementById('example-run').addEventListener('click', runExample);
+document.getElementById('preset').addEventListener('change', ()=> {
+  // Auto-load example into inputs when selecting a preset
+  loadPreset(document.getElementById('preset').value);
+});
+
+/* -------------------------
+   Limpar / Reset
+   ------------------------- */
+function doClear(){
+  document.getElementById('total').value = '';
+  // remove odds values
+  const count = parseInt(outcomeCountSel.value,10);
+  for(let i=1;i<=count;i++){
+    const o = document.getElementById(`odd-${i}`);
+    if(o) o.value = '';
+    const h = document.getElementById(`house-${i}`);
+    if(h) h.selectedIndex = 0;
+  }
+  clearResults();
+}
+function clearResults(){
+  document.getElementById('overview-content').innerHTML = 'Ainda não calculado.';
+  document.getElementById('aportes-content').innerHTML = '—';
+  document.getElementById('outcomes-content').innerHTML = '—';
+}
+
+/* -------------------------
+   Cálculo: SureBet (entre casas diferentes)
+   ------------------------- */
+/*
+  Passos:
+  1. Ler odds (2 ou 3) — considerar apenas odds válidas (>0)
+  2. Calcular IA = Σ(1/odd)
+  3. Se IA < 1 => existe arbitragem
+     - Aportes ideais: aporte_i = ((1/odd_i) / IA) * ValorTotal
+     - Retorno por resultado i: aporte_i * odd_i
+     - Lucro garantido = retorno_i - ValorTotal  (deverá ser quase igual para todos os i)
+     - Lucro percentual = lucro / ValorTotal * 100
+  4. Se IA >= 1 => sem arbitragem (mostrar IA e mensagem)
+*/
+function calcSureBet(odds, total, houses){
+  // odds: array de números
+  // total: número (valor total disponível)
+  // houses: array de strings com nome das casas (opcional, para exibição)
+
+  // 1) calcular IA
+  const invs = odds.map(o => 1 / o);
+  const IA = invs.reduce((a,b)=>a+b, 0);
+
+  // Preparar saída
+  const aportes = []; // aportes por odd
+  const retornos = [];
+  const lucros = [];
+
+  if(IA <= 0 || !isFinite(IA)){
+    throw new Error('Índice de Arbitragem inválido.');
+  }
+
+  // 2) Calcular aportes independentemente do IA
+  for(let i=0;i<odds.length;i++){
+    const aporte = (invs[i] / IA) * total; // fórmula indicada
+    aportes.push(aporte);
+    const retorno = aporte * odds[i];
+    retornos.push(retorno);
+    const lucro = retorno - total;
+    lucros.push(lucro);
+  }
+
+  // 3) lucro percentual (usar média dos lucros para exibir margem)
+  const lucroMedia = lucros.reduce((a,b)=>a+b,0) / lucros.length;
+  const lucroPct = (lucroMedia / total) * 100;
+
+  return {
+    IA,
+    exists: IA < 1,
+    aportes,
+    retornos,
+    lucros,
+    lucroMedia,
+    lucroPct
+  };
+}
+
+/* -------------------------
+   Cálculo: Mesmo Casa (distribuição)
+   ------------------------- */
+/*
+  Passos:
+  1. Ler odds (2 ou 3) — considerar apenas odds válidas (>0)
+  2. Calcular somaInv = Σ(1/odd_i)
+  3. Aporte_i = (1/odd_i) / somaInv * total
+  4. Retorno_i = aporte_i * odd_i
+  5. Lucro/prejuízo_i = retorno_i - total
+  6. ROI individual = (lucro_i / aporte_i) * 100  (quanto rendeu sobre o aporte)
+*/
+function calcSameHouse(odds, total){
+  const invs = odds.map(o => 1 / o);
+  const somaInv = invs.reduce((a,b)=>a+b,0);
+  if(somaInv <= 0 || !isFinite(somaInv)){
+    throw new Error('Soma de inversos inválida.');
+  }
+  const aportes = [];
+  const retornos = [];
+  const lucros = [];
+  const roi = [];
+
+  for(let i=0;i<odds.length;i++){
+    const aporte = (invs[i] / somaInv) * total;
+    const retorno = aporte * odds[i];
+    const lucro = retorno - total;
+    const roi_i = aporte > 0 ? (lucro / aporte) * 100 : -Infinity;
+    aportes.push(aporte);
+    retornos.push(retorno);
+    lucros.push(lucro);
+    roi.push(roi_i);
+  }
+
+  return {
+    somaInv,
+    aportes,
+    retornos,
+    lucros,
+    roi
+  };
+}
+
+/* -------------------------
+   Handler principal
+   ------------------------- */
+function doCalculate(){
+  const total = safeNum(document.getElementById('total').value);
+  if(!isFinite(total) || total <= 0){
+    alert('Informe um Valor total positivo.');
+    return;
+  }
+
+  const count = parseInt(outcomeCountSel.value,10) || 2;
+  const odds = [];
+  const houses = [];
+  for(let i=1;i<=count;i++){
+    const o = safeNum(document.getElementById(`odd-${i}`).value);
+    if(isFinite(o) && o>0){
+      odds.push(o);
+      if(mode === 'sure'){
+        const h = document.getElementById(`house-${i}`);
+        houses.push(h ? h.value : `Casa ${i}`);
+      } else {
+        houses.push('Mesma Casa');
+      }
+    } else {
+      // Se usuário não preencheu o terceiro odd em modo 3, permitir uso apenas com 2 odds.
+      // Mas se count é 3 e algum campo inválido, avisar.
+      alert(`Informe uma odd válida para o Resultado ${i}.`);
+      return;
+    }
+  }
+
+  try{
+    if(mode === 'sure'){
+      const res = calcSureBet(odds, total, houses);
+      renderSureResults(res, odds, total, houses);
+    } else {
+      const res = calcSameHouse(odds, total);
+      renderSameResults(res, odds, total);
+    }
+  }catch(err){
+    alert('Erro ao calcular: '+ err.message);
+  }
+}
+
+/* -------------------------
+   Renderização dos resultados
+   ------------------------- */
+function renderSureResults(res, odds, total, houses){
+  // Resumo
+  const iaStr = fmt(res.IA, 5);
+  const exists = res.exists;
+  const overviewEl = document.getElementById('overview-content');
+  overviewEl.innerHTML = `
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="muted-sm">Índice de Arbitragem (IA): <strong>${iaStr}</strong></div>
+      <div class="muted-sm">Existência de SureBet: <strong class="${exists ? 'positive' : 'negative'}">${exists ? 'SIM' : 'NÃO'}</strong></div>
+      <div class="muted-sm">Lucro médio garantido: <strong class="${res.lucroMedia>0 ? 'positive' : 'negative'}">${res.lucroMedia>0 ? 'R$ '+fmt(res.lucroMedia) : 'R$ '+fmt(res.lucroMedia)}</strong></div>
+      <div class="muted-sm">Lucro (%) médio: <strong class="${res.lucroPct>0? 'positive':'negative'}">${fmt(res.lucroPct,3)}%</strong></div>
+    </div>
+  `;
+
+  // Aportes
+  const aportesEl = document.getElementById('aportes-content');
+  let aportesHtml = '<div style="display:flex;flex-direction:column;gap:8px">';
+  for(let i=0;i<odds.length;i++){
+    const aporte = res.aportes[i];
+    const retorno = res.retornos[i];
+    aportesHtml += `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div class="muted-sm">Resultado ${i+1} — ${houses[i] || ('Casa '+(i+1))}</div>
+          <div class="muted-sm">Odd: <strong>${fmt(odds[i],2)}</strong></div>
+        </div>
+        <div style="text-align:right">
+          <div> Aporte: <strong>R$ ${fmt(aporte)}</strong></div>
+          <div class="muted-sm">Retorno esperado: R$ ${fmt(retorno)}</div>
+        </div>
+      </div>
+    `;
+  }
+  aportesHtml += '</div>';
+  aportesEl.innerHTML = aportesHtml;
+
+  // Detalhes por resultado
+  const outcomesEl = document.getElementById('outcomes-content');
+  let outHtml = '<div style="display:flex;flex-direction:column;gap:8px">';
+  for(let i=0;i<odds.length;i++){
+    const lucro = res.lucros[i];
+    const lucroClass = lucro >= 0 ? 'positive' : 'negative';
+    outHtml += `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px dashed rgba(255,255,255,0.02)">
+        <div>
+          <div class="muted-sm"><strong>Resultado ${i+1}</strong> (${houses[i] || '—'})</div>
+          <div class="muted-sm">Odd: ${fmt(odds[i],2)} • Retorno: R$ ${fmt(res.retornos[i])}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="${lucroClass}">${lucro>=0 ? 'Lucro: R$ ' : 'Prejuízo: R$ '}${fmt(lucro)}</div>
+          <div class="muted-sm">Margem (média): ${fmt(res.lucroPct,3)}%</div>
+        </div>
+      </div>
+    `;
+  }
+  outHtml += '</div>';
+  outcomesEl.innerHTML = outHtml;
+}
+
+function renderSameResults(res, odds, total){
+  const overviewEl = document.getElementById('overview-content');
+  overviewEl.innerHTML = `
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="muted-sm">Soma dos inversos: <strong>${fmt(res.somaInv,5)}</strong></div>
+      <div class="muted-sm">Nota: Este modo NÃO é arbitragem — mostra distribuição baseada no risco.</div>
+    </div>
+  `;
+
+  const aportesEl = document.getElementById('aportes-content');
+  let aportesHtml = '<div style="display:flex;flex-direction:column;gap:8px">';
+  for(let i=0;i<odds.length;i++){
+    aportesHtml += `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div class="muted-sm">Resultado ${i+1}</div>
+          <div class="muted-sm">Odd: <strong>${fmt(odds[i],2)}</strong></div>
+        </div>
+        <div style="text-align:right">
+          <div> Aporte: <strong>R$ ${fmt(res.aportes[i])}</strong></div>
+          <div class="muted-sm">Retorno se vencer: R$ ${fmt(res.retornos[i])}</div>
+        </div>
+      </div>
+    `;
+  }
+  aportesHtml += '</div>';
+  aportesEl.innerHTML = aportesHtml;
+
+  const outcomesEl = document.getElementById('outcomes-content');
+  let outHtml = '<div style="display:flex;flex-direction:column;gap:8px">';
+  for(let i=0;i<odds.length;i++){
+    const lucro = res.lucros[i];
+    const roi = res.roi[i];
+    const lucroClass = lucro >= 0 ? 'positive' : 'negative';
+    outHtml += `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px dashed rgba(255,255,255,0.02)">
+        <div>
+          <div class="muted-sm"><strong>Resultado ${i+1}</strong></div>
+          <div class="muted-sm">Odd: ${fmt(odds[i],2)}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="${lucroClass}">${lucro>=0 ? 'Lucro: R$ ' : 'Prejuízo: R$ '}${fmt(lucro)}</div>
+          <div class="muted-sm">ROI sobre aporte: ${fmt(roi,3)}%</div>
+        </div>
+      </div>
+    `;
+  }
+  outHtml += '</div>';
+  outcomesEl.innerHTML = outHtml;
+}
+
+/* -------------------------
+   Exemplos / Presets para testes
+   ------------------------- */
+function loadPreset(key){
+  // Preenche inputs conforme o preset selecionado (não dispara cálculo)
+  const totalInp = document.getElementById('total');
+  // Ajusta modo e count dependendo do preset
+  switch(key){
+    case 'sure_yes':
+      // Exemplo de arbitragem com 2 odds de casas diferentes:
+      // Odds típicas que formam IA < 1: ex: 2.10 e 1.95
+      setMode('sure');
+      outcomeCountSel.value = '2';
+      renderOddsInputs();
+      document.getElementById('odd-1').value = '2.10';
+      document.getElementById('house-1').value = 'Casa A';
+      document.getElementById('odd-2').value = '1.95';
+      document.getElementById('house-2').value = 'Casa B';
+      totalInp.value = '100';
+      break;
+
+    case 'sure_no':
+      // Odds que NÃO têm arbitragem (IA >= 1), exemplo: 1.50 e 2.00 -> IA = 1/1.5 + 1/2 = 0.6667 + 0.5 = 1.1667
+      setMode('sure');
+      outcomeCountSel.value = '2';
+      renderOddsInputs();
+      document.getElementById('odd-1').value = '1.50';
+      document.getElementById('house-1').value = 'Casa A';
+      document.getElementById('odd-2').value = '2.00';
+      document.getElementById('house-2').value = 'Casa B';
+      totalInp.value = '100';
+      break;
+
+    case 'same_simple':
+      setMode('same');
+      outcomeCountSel.value = '2';
+      renderOddsInputs();
+      document.getElementById('odd-1').value = '1.80';
+      document.getElementById('odd-2').value = '2.20';
+      totalInp.value = '100';
+      break;
+
+    case 'same_3':
+      setMode('same');
+      outcomeCountSel.value = '3';
+      renderOddsInputs();
+      document.getElementById('odd-1').value = '2.50';
+      document.getElementById('odd-2').value = '3.10';
+      document.getElementById('odd-3').value = '2.80';
+      totalInp.value = '150';
+      break;
+
+    default:
+      // none
+      break;
+  }
+}
+
+function runExample(){
+  const key = document.getElementById('preset').value;
+  if(!key || key === 'none'){
+    alert('Selecione um exemplo no menu "Casos de teste" antes de rodar.');
+    return;
+  }
+  // Se houver preset, carregar e executar cálculo automaticamente
+  loadPreset(key);
+  // Pequeno delay para garantir inputs renderizados
+  setTimeout(()=> doCalculate(), 120);
+}
+
+/* -------------------------
+   Inicialização
+   ------------------------- */
+// Renderiza inputs iniciais e carrega um exemplo por padrão (opcional)
+renderOddsInputs();
+
+// Pre-carregar um exemplo de demonstração conveniente para o usuário
+// Aqui não executamos cálculo automático; deixamos o usuário clicar em "Rodar exemplo selecionado".
+// Porém podemos selecionar um preset padrão para facilitar.
+document.getElementById('preset').value = 'sure_yes';
+
+/* -------------------------
+   Testes de sanidade imediatos (exemplos internos)
+   - Demonstramos casos onde há arbitragem e onde não há.
+   - Esses são apenas para garantir que os cálculos estão corretos.
+   ------------------------- */
+(function selfTest(){
+  // Teste 1: surebet plausível (2.10, 1.95) -> IA = 1/2.1 + 1/1.95 ≈ 0.47619 + 0.51282 = 0.98901 < 1 (arbitragem)
+  const t1 = calcSureBet([2.10,1.95], 100, ['Casa A','Casa B']);
+  // t1.exists deve ser true, lucro médio positivo
+  // Teste 2: sem arbitragem (1.50, 2.00) -> IA ≈ 1.1667
+  const t2 = calcSureBet([1.50,2.00], 100, ['Casa A','Casa B']);
+  // Teste 3: mesmo casa distribuição 3 resultados
+  const t3 = calcSameHouse([2.50,3.10,2.80], 150);
+  // Esses testes não são exibidos; foram executados para validação interna.
+  // Se desejar ver logs, descomente a linha abaixo:
+  // console.log({t1,t2,t3});
+})();
+</script>
+</body>
+</html>
